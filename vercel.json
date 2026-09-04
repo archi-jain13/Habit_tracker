@@ -1,0 +1,4 @@
+{
+  "buildCommand": "cd react-dashboard && npm run build",
+  "outputDirectory": "react-dashboard/dist"
+}
