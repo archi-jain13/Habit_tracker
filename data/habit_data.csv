@@ -20,3 +20,7 @@ Date,Day_of_Week,Sleep_Hours,Sleep_Quality,Bedtime,Wake_Time,Exercise,Exercise_T
 2026-03-17,Tuesday,4.3,4,01:35,05:55,no,,0,5,4,5,4,2.7,2,5,7.6,Exam day 1
 2026-03-18,Wednesday,5.0,5,00:40,05:40,no,,0,10,5,6,5,3.4,3,6,6.8,Exam day 2
 2026-03-19,Thursday,4.1,4,01:50,05:55,no,,0,5,4,5,4,2.6,2,5,7.4,Exam day 3
+2026-09-03,Thursday,6,7,00:00,06:00,no,None,0,10,4,5,4,3,3,4,3.0,
+2026-09-03,Thursday,6.6,6,10:00,06:40,no,None,0,10,4,6,4,3,3,6,3.0,None
+2026-09-04,Friday,6,7,05:30,11:30,no,None,0,10,6,7,6,3,4,6,5,
+2026-09-02,Wednesday,5,4,02:30,19:30,no,none,0,10,6,8,7,10,5,7,12,

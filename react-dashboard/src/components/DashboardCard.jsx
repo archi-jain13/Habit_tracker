@@ -1,13 +1,23 @@
-export const DashboardCard = ({ title, value, className = '', icon = null }) => {
+import { motion } from 'framer-motion'
+import { fadeUp } from '../utils/motionVariants'
+import { AnimatedCounter } from './AnimatedCounter'
+
+export const DashboardCard = ({ title, value, icon = null, index = 0 }) => {
+    const Icon = icon
+
     return (
-        <div className={`bg-gradient-to-b from-dark-800 to-dark-700 border border-slate-700 rounded-lg p-4 shadow-lg ${className}`}>
-            <div className="flex items-center justify-between">
-                <div>
-                    <p className="text-slate-400 text-sm font-medium">{title}</p>
-                    <p className="text-2xl font-bold mt-2 text-accent-teal">{value}</p>
-                </div>
-                {icon && <div className="text-3xl opacity-20">{icon}</div>}
-            </div>
-        </div>
+        <motion.div
+            className="stat-card"
+            custom={index * 0.06}
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: '-40px' }}
+            whileHover={{ y: -4 }}
+        >
+            {Icon && <span className="stat-icon" aria-hidden="true"><Icon size={26} strokeWidth={1.8} /></span>}
+            <p className="stat-label">{title}</p>
+            <AnimatedCounter value={value} />
+        </motion.div>
     )
 }

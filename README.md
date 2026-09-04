@@ -101,22 +101,28 @@ cd react-dashboard
 npm install
 ```
 
-Start the dashboard in development mode:
+If PowerShell blocks `npm.ps1`, use the Windows command instead:
 
 ```powershell
-npm run dev
+npm.cmd install
+```
+
+Start the dashboard in development mode from `react-dashboard`:
+
+```powershell
+npm.cmd run dev
 ```
 
 Build a production version:
 
 ```powershell
-npm run build
+npm.cmd run build
 ```
 
 Preview the production build locally:
 
 ```powershell
-npm run preview
+npm.cmd run preview
 ```
 
 ## How the Project Works
@@ -128,16 +134,17 @@ The Python tools work directly with that dataset:
 - `scripts/data_entry.py` appends new entries to `data/habit_data.csv`
 - `scripts/analyze.py` reads the CSV, prints summary metrics, and saves charts into the `data/` folder
 
-The React dashboard loads the same data in one of two ways:
-
-- First it tries to fetch live data from `/api/habit-data`
-- If that endpoint is not available, it falls back to `react-dashboard/public/data/habit_data.csv`
-
-That means if you want the dashboard to always show the latest CSV without copying files manually, you need the app to be served with the backend behavior expected by the current Vite setup. Otherwise, refresh the fallback CSV in `react-dashboard/public/data/` when your root data file changes.
+The React dashboard reads the live CSV through the Vite development server. Entries saved from the dashboard are appended to `data/habit_data.csv`, so the Python tools and the dashboard use the same data source.
 
 ## Usage
 
-### 1. Add daily habit data
+### 1. Add daily habit data from the dashboard
+
+Start the dashboard and open the local URL shown in the terminal, usually `http://localhost:3000`. Use the **Add daily entry** form to enter your date, sleep, exercise, reading, mood, energy, productivity, water, screen time, and notes, then click **Save entry**. This keeps the entry on screen as a pending entry.
+
+Analysis is hidden when the dashboard first opens. You can enter multiple days before clicking **Analyze entries**. That button saves all pending entries to `data/habit_data.csv`, reveals the analysis, and recalculates the KPI cards, trend chart, weekday comparison, correlations, and recent entries automatically.
+
+### 2. Add daily habit data from the terminal (optional)
 
 Run:
 
@@ -160,13 +167,13 @@ The script prompts for:
 - Screen time
 - Notes
 
-It appends the new row to `data/habit_data.csv` and prints your total number of entries.
+It appends the new row to `data/habit_data.csv` and prints your total number of entries. Refresh the dashboard after using this method.
 
-### 2. Review recent entries
+### 3. Review recent entries
 
 The same data entry script includes a menu option to print the most recent rows from the CSV file.
 
-### 3. Run the Python analysis
+### 4. Run the Python analysis
 
 Run:
 
@@ -188,11 +195,11 @@ Expected chart outputs include:
 - `mood_energy_analysis.png`
 - `correlation_matrix.png`
 
-### 4. Explore in the notebook
+### 5. Explore in the notebook
 
 Open `notebooks/analysis.ipynb` in VS Code or Jupyter and run cells interactively for ad hoc exploration.
 
-### 5. Open the dashboard
+### 6. Open the dashboard
 
 Start the Vite app from the `react-dashboard` folder and open the local URL shown in the terminal.
 
@@ -203,6 +210,7 @@ The dashboard currently includes:
 - A weekday comparison chart
 - A correlation summary table
 - A recent entries table
+- An on-screen form for saving new daily entries
 
 ## Data Format
 

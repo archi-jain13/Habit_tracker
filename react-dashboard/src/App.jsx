@@ -1,12 +1,24 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { BookOpen, Briefcase, Moon, Smile, Star, Zap } from 'lucide-react'
 import { DashboardCard } from './components/DashboardCard'
 import { TrendChart } from './components/TrendChart'
 import { WeekdayChart } from './components/WeekdayChart'
 import { CorrelationTable } from './components/CorrelationTable'
+import { EntryForm } from './components/EntryForm'
+import { AnimatedBackground } from './components/AnimatedBackground'
+import { LoadingScreen } from './components/LoadingScreen'
 import { useHabitData } from './hooks/useHabitData'
+import { fadeUp, staggerContainer } from './utils/motionVariants'
 
 function App() {
-    const { rows, loading, error, stats } = useHabitData()
+    const { rows, loading, error, stats, analyzeEntries } = useHabitData()
+    const [showAnalysis, setShowAnalysis] = useState(false)
+
+    const analyzeAndShow = async (entries) => {
+        await analyzeEntries(entries)
+        setShowAnalysis(true)
+    }
 
     const trendData = useMemo(() => {
         return rows.map(row => ({
@@ -56,111 +68,148 @@ function App() {
         ]
     }, [rows])
 
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-dark-900 flex items-center justify-center">
-                <div className="text-center">
-                    <p className="text-slate-400">Loading dashboard...</p>
-                </div>
-            </div>
-        )
-    }
+    const kpiCards = stats ? [
+        { title: 'Avg Sleep', value: `${stats.avgSleep}h`, icon: Moon },
+        { title: 'Sleep Quality', value: `${stats.avgQuality}/10`, icon: Star },
+        { title: 'Evening Mood', value: `${stats.avgMood}/10`, icon: Smile },
+        { title: 'Avg Energy', value: `${stats.avgEnergy}/10`, icon: Zap },
+        { title: 'Productivity', value: `${stats.avgProductivity}h`, icon: Briefcase },
+        { title: 'Avg Reading', value: `${stats.avgReading}m`, icon: BookOpen },
+    ] : []
+
+    if (loading) return <LoadingScreen />
 
     if (error) {
         return (
-            <div className="min-h-screen bg-dark-900 flex items-center justify-center">
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold text-red-400 mb-2">Error Loading Dashboard</h2>
-                    <p className="text-slate-400">{error}</p>
-                    <p className="text-slate-500 text-sm mt-4">Make sure the HTTP server is running from the project root.</p>
-                </div>
-            </div>
-        )
-    }
-
-    if (!stats) {
-        return (
-            <div className="min-h-screen bg-dark-900 flex items-center justify-center">
-                <div className="text-center">
-                    <h2 className="text-2xl font-bold mb-2">No Habit Data Yet</h2>
-                    <p className="text-slate-400">Add entries using <code className="bg-slate-800 px-2 py-1 rounded">scripts/data_entry.py</code> and refresh the page.</p>
+            <div className="error-screen">
+                <div>
+                    <h2 className="error-title">Error loading dashboard</h2>
+                    <p className="error-message">{error}</p>
+                    <p className="error-hint">Make sure the dev server is running from react-dashboard.</p>
                 </div>
             </div>
         )
     }
 
     return (
-        <div className="min-h-screen bg-dark-900 text-slate-100">
-            {/* Header */}
-            <header className="border-b border-slate-700 bg-gradient-to-r from-dark-800 to-dark-700">
-                <div className="max-w-7xl mx-auto px-4 py-8">
-                    <div className="flex justify-between items-end">
-                        <div>
-                            <h1 className="text-4xl font-bold mb-2">📊 Streakify</h1>
-                            <p className="text-slate-400">Track sleep, mood, energy, and productivity from your daily logs</p>
-                        </div>
-                        <div className="bg-accent-blue text-dark-900 px-4 py-2 rounded-full font-bold">
-                            {stats.daysTracked} days tracked
-                        </div>
+        <div className="app-shell">
+            <AnimatedBackground />
+
+            <header className="dashboard-header">
+                <div className="dashboard-wrap">
+                    <div className="header-brand">
+                        <img className="logo-icon" src="/logo.png" alt="Streakify logo" />
+                        <span className="logo-text">Streakify</span>
                     </div>
+                    {stats && (
+                        <motion.span
+                            className="header-badge"
+                            initial={{ opacity: 0, x: 12 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: 0.3 }}
+                        >
+                            <span className="header-badge-dot" />
+                            {stats.daysTracked} days tracked
+                        </motion.span>
+                    )}
                 </div>
             </header>
 
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-4 py-8">
-                {/* KPI Cards */}
-                <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-                    <DashboardCard title="Avg Sleep" value={`${stats.avgSleep}h`} icon="😴" />
-                    <DashboardCard title="Avg Sleep Quality" value={`${stats.avgQuality}/10`} icon="⭐" />
-                    <DashboardCard title="Avg Evening Mood" value={`${stats.avgMood}/10`} icon="😊" />
-                    <DashboardCard title="Avg Energy" value={`${stats.avgEnergy}/10`} icon="⚡" />
-                    <DashboardCard title="Avg Productivity" value={`${stats.avgProductivity}h`} icon="💼" />
-                    <DashboardCard title="Avg Reading" value={`${stats.avgReading}m`} icon="📚" />
-                </section>
+            <main className="dashboard-main">
+                <div className="dashboard-wrap">
+                    {!showAnalysis && (
+                        <motion.section
+                            className="hero-section"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, ease: [0.16, 0.9, 0.3, 1] }}
+                        >
+                            <h1 className="hero-title">Track habits. See patterns. Level up.</h1>
+                            <p className="hero-subtitle">
+                                Log your daily sleep, mood, energy, and productivity — then unlock insights with one click.
+                            </p>
+                        </motion.section>
+                    )}
 
-                {/* Charts */}
-                <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                    <TrendChart data={trendData} />
-                    <WeekdayChart data={weekdayData} />
-                </section>
+                    <EntryForm onAnalyze={analyzeAndShow} />
 
-                {/* Tables */}
-                <section className="grid grid-cols-1 gap-6">
-                    <CorrelationTable correlations={correlations} />
-
-                    {/* Recent Entries */}
-                    <div className="bg-gradient-to-b from-dark-800 to-dark-700 border border-slate-700 rounded-lg p-4 shadow-lg">
-                        <h3 className="text-lg font-semibold mb-4">📋 Recent Entries</h3>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
-                                <thead>
-                                    <tr className="border-b border-slate-600">
-                                        <th className="text-left py-2 px-3 text-slate-400">Date</th>
-                                        <th className="text-right py-2 px-3 text-slate-400">Sleep</th>
-                                        <th className="text-right py-2 px-3 text-slate-400">Quality</th>
-                                        <th className="text-right py-2 px-3 text-slate-400">Mood</th>
-                                        <th className="text-right py-2 px-3 text-slate-400">Energy</th>
-                                        <th className="text-right py-2 px-3 text-slate-400">Productivity</th>
-                                        <th className="text-right py-2 px-3 text-slate-400">Reading</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {rows.slice(-5).reverse().map((row, idx) => (
-                                        <tr key={idx} className="border-b border-slate-700 hover:bg-dark-700 transition">
-                                            <td className="py-3 px-3">{row.Date}</td>
-                                            <td className="text-right py-3 px-3">{row.Sleep_Hours}h</td>
-                                            <td className="text-right py-3 px-3">{row.Sleep_Quality}/10</td>
-                                            <td className="text-right py-3 px-3">{row.Evening_Mood}/10</td>
-                                            <td className="text-right py-3 px-3">{row.Energy_Level}/10</td>
-                                            <td className="text-right py-3 px-3">{row.Productivity_Hours}h</td>
-                                            <td className="text-right py-3 px-3">{row.Reading_Time}m</td>
-                                        </tr>
+                    <AnimatePresence>
+                        {showAnalysis && stats && (
+                            <motion.div
+                                className="analysis-section"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                transition={{ duration: 0.4 }}
+                            >
+                                <motion.section
+                                    className="stat-grid"
+                                    variants={staggerContainer}
+                                    initial="hidden"
+                                    animate="visible"
+                                >
+                                    {kpiCards.map((card, idx) => (
+                                        <DashboardCard key={card.title} {...card} index={idx} />
                                     ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </section>
+                                </motion.section>
+
+                                <section className="chart-row">
+                                    <TrendChart data={trendData} />
+                                    <WeekdayChart data={weekdayData} />
+                                </section>
+
+                                <section className="table-row">
+                                    <CorrelationTable correlations={correlations} />
+
+                                    <motion.div
+                                        className="analysis-panel"
+                                        variants={fadeUp}
+                                        custom={0.15}
+                                        initial="hidden"
+                                        whileInView="visible"
+                                        viewport={{ once: true }}
+                                    >
+                                        <h3>Recent entries</h3>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Date</th>
+                                                        <th style={{ textAlign: 'right' }}>Sleep</th>
+                                                        <th style={{ textAlign: 'right' }}>Quality</th>
+                                                        <th style={{ textAlign: 'right' }}>Mood</th>
+                                                        <th style={{ textAlign: 'right' }}>Energy</th>
+                                                        <th style={{ textAlign: 'right' }}>Productivity</th>
+                                                        <th style={{ textAlign: 'right' }}>Reading</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {rows.slice(-5).reverse().map((row, idx) => (
+                                                        <motion.tr
+                                                            key={row.Date + idx}
+                                                            initial={{ opacity: 0, y: 8 }}
+                                                            whileInView={{ opacity: 1, y: 0 }}
+                                                            viewport={{ once: true }}
+                                                            transition={{ delay: idx * 0.06 }}
+                                                        >
+                                                            <td>{row.Date}</td>
+                                                            <td style={{ textAlign: 'right' }}>{row.Sleep_Hours}h</td>
+                                                            <td style={{ textAlign: 'right' }}>{row.Sleep_Quality}/10</td>
+                                                            <td style={{ textAlign: 'right' }}>{row.Evening_Mood}/10</td>
+                                                            <td style={{ textAlign: 'right' }}>{row.Energy_Level}/10</td>
+                                                            <td style={{ textAlign: 'right' }}>{row.Productivity_Hours}h</td>
+                                                            <td style={{ textAlign: 'right' }}>{row.Reading_Time}m</td>
+                                                        </motion.tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </motion.div>
+                                </section>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+                </div>
             </main>
         </div>
     )
