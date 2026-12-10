@@ -28,11 +28,13 @@ habit_tracker/
 │   └── analysis.ipynb
 ├── react-dashboard/
 │   ├── public/
-│   │   └── data/
-│   │       └── habit_data.csv
+│   │   ├── data/
+│   │   │   └── habit_data.csv
+│   │   └── logo.png
 │   ├── src/
 │   │   ├── components/
 │   │   ├── hooks/
+│   │   ├── utils/
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
@@ -45,7 +47,8 @@ habit_tracker/
 │   ├── analyze.py
 │   └── data_entry.py
 ├── .gitignore
-└── README.md
+├── README.md
+└── vercel.json
 ```
 
 ## Tech Stack
@@ -65,6 +68,7 @@ habit_tracker/
 - Vite
 - Tailwind CSS
 - Recharts
+- Framer Motion
 - Papa Parse
 - lucide-react
 
@@ -134,15 +138,15 @@ The Python tools work directly with that dataset:
 - `scripts/data_entry.py` appends new entries to `data/habit_data.csv`
 - `scripts/analyze.py` reads the CSV, prints summary metrics, and saves charts into the `data/` folder
 
-The React dashboard reads the live CSV through the Vite development server. Entries saved from the dashboard are appended to `data/habit_data.csv`, so the Python tools and the dashboard use the same data source.
+The React dashboard reads the live CSV through the Vite development/preview server (`/api/habit-data`), and keeps `react-dashboard/public/data/habit_data.csv` automatically synchronized with `data/habit_data.csv` during builds, dev/preview server runs, and CLI entries. When deployed statically (for example on Vercel without the Vite backend middleware), the dashboard loads the bundled `/data/habit_data.csv` and persists newly added entries in browser `localStorage`.
 
 ## Usage
 
 ### 1. Add daily habit data from the dashboard
 
-Start the dashboard and open the local URL shown in the terminal, usually `http://localhost:3000`. Use the **Add daily entry** form to enter your date, sleep, exercise, reading, mood, energy, productivity, water, screen time, and notes, then click **Save entry**. This keeps the entry on screen as a pending entry.
+Start the dashboard and open the local URL shown in the terminal, usually `http://localhost:3000`. Use the **Daily habit entry** form to enter your date, sleep, exercise, reading, mood, energy, productivity, water, screen time, and notes, then click **Save entry** to queue it (you can remove any queued date chip with `×`).
 
-Analysis is hidden when the dashboard first opens. You can enter multiple days before clicking **Analyze entries**. That button saves all pending entries to `data/habit_data.csv`, reveals the analysis, and recalculates the KPI cards, trend chart, weekday comparison, correlations, and recent entries automatically.
+Analysis is hidden when the dashboard first opens. You can either queue one or more days and click **Analyze** to save them and reveal the charts, or click **Analyze** directly with no queued entries to view analytics for your existing saved habit log. Entries are sorted chronologically by date so KPI cards, trend charts, weekday comparisons, correlations, and recent entries stay in order.
 
 ### 2. Add daily habit data from the terminal (optional)
 
@@ -268,15 +272,24 @@ git push -u origin main
 
 Replace `YOUR_USERNAME` and `YOUR_REPO` with your actual GitHub account and repository name.
 
+## Deployment (Vercel)
+
+This repository includes a root [`vercel.json`](vercel.json) configured for deploying the React dashboard:
+
+- **Root Directory:** `.` (repository root)
+- **Install Command:** `cd react-dashboard && npm install`
+- **Build Command:** `cd react-dashboard && npm run build`
+- **Output Directory:** `react-dashboard/dist`
+
+In static deployments without the Vite dev/preview server, existing rows load from `/data/habit_data.csv` and new entries entered in the UI are saved in browser `localStorage`.
+
 ## Notes
 
 - The repository ignores `.venv`, frontend build output, `node_modules`, logs, and notebook checkpoint files.
-- The dashboard contains its own README with frontend-specific details.
 - If you want reproducible setup for other machines, the next useful addition would be a Python `requirements.txt` file.
 
 ## Future Improvements
 
 - Add a `requirements.txt` or `pyproject.toml` for Python dependency management
-- Keep the root CSV and dashboard fallback CSV automatically synchronized
 - Add tests for data parsing and summary calculations
-- Add deployment instructions for the React dashboard
+- Add a backend database or serverless API if multi-device sync is needed on deployed builds
