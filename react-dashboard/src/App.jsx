@@ -16,8 +16,9 @@ function App() {
     const [showAnalysis, setShowAnalysis] = useState(false)
 
     const analyzeAndShow = async (entries) => {
-        await analyzeEntries(entries)
+        const result = await analyzeEntries(entries)
         setShowAnalysis(true)
+        return result
     }
 
     const trendData = useMemo(() => {
@@ -131,7 +132,7 @@ function App() {
                         </motion.section>
                     )}
 
-                    <EntryForm onAnalyze={analyzeAndShow} />
+                    <EntryForm onAnalyze={analyzeAndShow} trackedCount={rows.length} />
 
                     <AnimatePresence>
                         {showAnalysis && stats && (
@@ -166,8 +167,7 @@ function App() {
                                         variants={fadeUp}
                                         custom={0.15}
                                         initial="hidden"
-                                        whileInView="visible"
-                                        viewport={{ once: true }}
+                                        animate="visible"
                                     >
                                         <h3>Recent entries</h3>
                                         <div className="overflow-x-auto">
@@ -186,10 +186,9 @@ function App() {
                                                 <tbody>
                                                     {rows.slice(-5).reverse().map((row, idx) => (
                                                         <motion.tr
-                                                            key={row.Date + idx}
+                                                            key={`${row.Date}-${idx}`}
                                                             initial={{ opacity: 0, y: 8 }}
-                                                            whileInView={{ opacity: 1, y: 0 }}
-                                                            viewport={{ once: true }}
+                                                            animate={{ opacity: 1, y: 0 }}
                                                             transition={{ delay: idx * 0.06 }}
                                                         >
                                                             <td>{row.Date}</td>

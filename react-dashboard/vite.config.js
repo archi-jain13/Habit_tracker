@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import Papa from 'papaparse'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,19 +19,16 @@ const readRequestBody = (req) => new Promise((resolve, reject) => {
 
 const csvValue = (value) => {
     const text = String(value ?? '')
-    return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 const parseCsvRows = (csv) => {
-    const lines = csv.trim().split('\n')
-    if (lines.length < 2) return []
-    const headers = lines[0].split(',')
-    return lines.slice(1).map(line => {
-        const values = line.split(',')
-        const row = {}
-        headers.forEach((h, i) => { row[h.trim()] = values[i]?.trim() ?? '' })
-        return row
-    }).filter(row => row.Date)
+    const parsed = Papa.parse(csv, { header: true, skipEmptyLines: true })
+    return parsed.data
+        .map(row => Object.fromEntries(
+            Object.entries(row).map(([k, v]) => [k.trim(), typeof v === 'string' ? v.trim() : (v ?? '')])
+        ))
+        .filter(row => row.Date)
 }
 
 const computeStats = (rows) => {
@@ -56,9 +54,16 @@ const syncPublicCsv = async () => {
 }
 
 const formatEntry = (entry) => {
-    if (!entry.Date) throw new Error('Date is required.')
-    const dayOfWeek = new Date(`${entry.Date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' })
-    const row = { ...entry, Day_of_Week: dayOfWeek }
+    const dateStr = String(entry?.Date ?? '').trim()
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        throw new Error('A valid Date (YYYY-MM-DD) is required.')
+    }
+    const parsedDate = new Date(`${dateStr}T12:00:00`)
+    if (Number.isNaN(parsedDate.getTime())) {
+        throw new Error('Date is invalid.')
+    }
+    const dayOfWeek = parsedDate.toLocaleDateString('en-US', { weekday: 'long' })
+    const row = { ...entry, Date: dateStr, Day_of_Week: dayOfWeek }
     return csvColumns.map(column => csvValue(row[column])).join(',')
 }
 
@@ -137,10 +142,15 @@ const registerHabitRoutes = (server) => {
 
 const liveHabitDataApi = () => ({
     name: 'live-habit-data-api',
+    async buildStart() {
+        await syncPublicCsv()
+    },
     configureServer(server) {
+        void syncPublicCsv()
         registerHabitRoutes(server)
     },
     configurePreviewServer(server) {
+        void syncPublicCsv()
         registerHabitRoutes(server)
     },
 })

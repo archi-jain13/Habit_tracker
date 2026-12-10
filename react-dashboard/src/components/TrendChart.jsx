@@ -22,8 +22,7 @@ export const TrendChart = ({ data }) => {
             className="analysis-panel"
             variants={fadeUp}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-60px' }}
+            animate="visible"
         >
             <h3>Sleep, mood &amp; energy over time</h3>
             <ResponsiveContainer width="100%" height={300}>

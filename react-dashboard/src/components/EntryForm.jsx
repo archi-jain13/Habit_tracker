@@ -2,8 +2,16 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { fadeUp } from '../utils/motionVariants'
 
-const initialEntry = {
-    Date: new Date().toISOString().slice(0, 10),
+const getTodayLocalDate = () => {
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = String(now.getMonth() + 1).padStart(2, '0')
+    const day = String(now.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+}
+
+const createInitialEntry = () => ({
+    Date: getTodayLocalDate(),
     Sleep_Hours: '',
     Sleep_Quality: '',
     Bedtime: '',
@@ -20,7 +28,7 @@ const initialEntry = {
     Water_Glasses: '',
     Screen_Time: '',
     Notes: '',
-}
+})
 
 const fields = [
     ['Sleep_Hours', 'Sleep hours', 'number', '0.1', '0', '24'],
@@ -39,8 +47,8 @@ const fields = [
     ['Screen_Time', 'Screen time (hours)', 'number', '0.1', '0', '24'],
 ]
 
-export const EntryForm = ({ onAnalyze }) => {
-    const [entry, setEntry] = useState(initialEntry)
+export const EntryForm = ({ onAnalyze, trackedCount = 0 }) => {
+    const [entry, setEntry] = useState(createInitialEntry)
     const [pendingEntries, setPendingEntries] = useState([])
     const [analyzing, setAnalyzing] = useState(false)
     const [message, setMessage] = useState('')
@@ -48,13 +56,17 @@ export const EntryForm = ({ onAnalyze }) => {
 
     const update = (key, value) => setEntry(current => ({ ...current, [key]: value }))
 
+    const removePending = (idxToRemove) => {
+        setPendingEntries(current => current.filter((_, idx) => idx !== idxToRemove))
+    }
+
     const submit = async (event) => {
         event.preventDefault()
         setMessage('')
         setError('')
         setPendingEntries(current => [...current, entry])
-        setEntry({ ...initialEntry, Date: new Date().toISOString().slice(0, 10) })
-        setMessage('Entry saved. Click Analyze when ready.')
+        setEntry(createInitialEntry())
+        setMessage('Entry queued. Click Analyze when ready.')
     }
 
     const analyze = async () => {
@@ -62,15 +74,26 @@ export const EntryForm = ({ onAnalyze }) => {
         setMessage('')
         setError('')
         try {
-            await onAnalyze(pendingEntries)
+            const result = await onAnalyze(pendingEntries)
             setPendingEntries([])
-            setMessage('Analysis complete. Dashboard updated.')
+            setMessage(
+                result?.mode === 'local'
+                    ? 'Analysis complete. Saved in browser storage.'
+                    : 'Analysis complete. Dashboard updated.'
+            )
         } catch (analyzeError) {
             setError(analyzeError.message)
         } finally {
             setAnalyzing(false)
         }
     }
+
+    const canAnalyze = (pendingEntries.length > 0 || trackedCount > 0) && !analyzing
+    const analyzeLabel = analyzing
+        ? 'Analyzing...'
+        : pendingEntries.length
+            ? `Analyze ${pendingEntries.length} entr${pendingEntries.length === 1 ? 'y' : 'ies'}`
+            : `Analyze ${trackedCount} saved entr${trackedCount === 1 ? 'y' : 'ies'}`
 
     return (
         <motion.section
@@ -80,7 +103,7 @@ export const EntryForm = ({ onAnalyze }) => {
             animate="visible"
         >
             <div className="panel-title">Daily habit entry</div>
-            <p className="panel-subtitle">Save one or more entries, then analyze them together.</p>
+            <p className="panel-subtitle">Save one or more entries, or analyze your existing habit log right away.</p>
 
             <form onSubmit={submit}>
                 <div className="field-grid">
@@ -89,10 +112,9 @@ export const EntryForm = ({ onAnalyze }) => {
                         <input required type="date" value={entry.Date} onChange={event => update('Date', event.target.value)} />
                     </label>
                     {fields.map(([key, label, type, step, min, max]) => (
-                        <motion.label
+                        <label
                             key={key}
                             className="field"
-                            whileFocus={{ scale: 1.01 }}
                         >
                             {label}
                             <input
@@ -104,7 +126,7 @@ export const EntryForm = ({ onAnalyze }) => {
                                 value={entry[key]}
                                 onChange={event => update(key, event.target.value)}
                             />
-                        </motion.label>
+                        </label>
                     ))}
                     <label className="field">
                         Exercise
@@ -135,7 +157,15 @@ export const EntryForm = ({ onAnalyze }) => {
                                     animate={{ opacity: 1, scale: 1 }}
                                     transition={{ delay: idx * 0.05 }}
                                 >
-                                    {pending.Date}
+                                    <span>{pending.Date}</span>
+                                    <button
+                                        type="button"
+                                        className="pending-chip-remove"
+                                        onClick={() => removePending(idx)}
+                                        aria-label={`Remove pending entry for ${pending.Date}`}
+                                    >
+                                        ×
+                                    </button>
                                 </motion.span>
                             ))}
                         </motion.div>
@@ -153,12 +183,12 @@ export const EntryForm = ({ onAnalyze }) => {
                     </motion.button>
                     <motion.button
                         className="btn btn-analyze"
-                        disabled={!pendingEntries.length || analyzing}
+                        disabled={!canAnalyze}
                         onClick={analyze}
                         type="button"
                         whileTap={{ scale: 0.97 }}
                     >
-                        {analyzing ? 'Analyzing...' : `Analyze ${pendingEntries.length ? `${pendingEntries.length} entr${pendingEntries.length === 1 ? 'y' : 'ies'}` : 'entries'}`}
+                        {analyzeLabel}
                     </motion.button>
                     <AnimatePresence mode="wait">
                         {message && (

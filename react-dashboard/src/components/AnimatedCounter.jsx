@@ -1,39 +1,36 @@
-import { useEffect, useRef, useState } from 'react'
-import { motion, useInView } from 'framer-motion'
+import { useEffect, useState } from 'react'
 
 export const AnimatedCounter = ({ value, duration = 1.2 }) => {
-    const ref = useRef(null)
-    const isInView = useInView(ref, { once: true })
-    const [display, setDisplay] = useState('0')
+    const [display, setDisplay] = useState(String(value))
 
     useEffect(() => {
-        if (!isInView) return
-
-        const numericMatch = String(value).match(/^([\d.]+)(.*)$/)
+        const numericMatch = String(value).match(/^(-?[\d.]+)(.*)$/)
         if (!numericMatch) {
-            setDisplay(value)
-            return
+            setDisplay(String(value))
+            return undefined
         }
 
         const target = parseFloat(numericMatch[1])
         const suffix = numericMatch[2] || ''
         const decimals = (numericMatch[1].split('.')[1] || '').length
         const start = performance.now()
+        let frameId = 0
 
         const tick = (now) => {
             const progress = Math.min((now - start) / (duration * 1000), 1)
             const eased = 1 - Math.pow(1 - progress, 3)
             const current = target * eased
-            setDisplay(`${decimals ? current.toFixed(decimals) : Math.round(current)}${suffix}`)
-            if (progress < 1) requestAnimationFrame(tick)
+            if (progress < 1) {
+                setDisplay(`${decimals ? current.toFixed(decimals) : Math.round(current)}${suffix}`)
+                frameId = requestAnimationFrame(tick)
+            } else {
+                setDisplay(String(value))
+            }
         }
 
-        requestAnimationFrame(tick)
-    }, [value, isInView, duration])
+        frameId = requestAnimationFrame(tick)
+        return () => cancelAnimationFrame(frameId)
+    }, [value, duration])
 
-    return (
-        <motion.span ref={ref} className="stat-value teal">
-            {display}
-        </motion.span>
-    )
+    return <span className="stat-value teal">{display}</span>
 }

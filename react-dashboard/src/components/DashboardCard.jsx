@@ -11,8 +11,7 @@ export const DashboardCard = ({ title, value, icon = null, index = 0 }) => {
             custom={index * 0.06}
             variants={fadeUp}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-40px' }}
+            animate="visible"
             whileHover={{ y: -4 }}
         >
             {Icon && <span className="stat-icon" aria-hidden="true"><Icon size={26} strokeWidth={1.8} /></span>}

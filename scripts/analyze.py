@@ -1,23 +1,32 @@
+from pathlib import Path
+import matplotlib
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 import numpy as np
-import os
-from datetime import datetime
 
 # Set style
 sns.set_style("whitegrid")
 plt.rcParams["figure.figsize"] = (12, 6)
 
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_ROOT / "data"
+DATA_FILE = DATA_DIR / "habit_data.csv"
+
+
+def _show_if_interactive():
+    if matplotlib.get_backend().lower() != "agg":
+        plt.show()
+    plt.close()
+
 
 def load_data():
     """Load and prepare data"""
-    file_path = "data/habit_data.csv"
-    if not os.path.exists(file_path) or os.path.getsize(file_path) == 0:
+    if not DATA_FILE.exists() or DATA_FILE.stat().st_size == 0:
         return pd.DataFrame()
 
     try:
-        df = pd.read_csv(file_path)
+        df = pd.read_csv(DATA_FILE)
     except pd.errors.EmptyDataError:
         return pd.DataFrame()
 
@@ -25,6 +34,7 @@ def load_data():
         return df
 
     df["Date"] = pd.to_datetime(df["Date"])
+    df = df.sort_values("Date", kind="mergesort").reset_index(drop=True)
     df["Week"] = df["Date"].dt.isocalendar().week
     df["Month"] = df["Date"].dt.month
     df["Is_Weekend"] = df["Day_of_Week"].isin(["Saturday", "Sunday"])
@@ -106,8 +116,8 @@ def plot_sleep_trends(df):
     axes[1, 1].grid(True, alpha=0.3, axis="y")
 
     plt.tight_layout()
-    plt.savefig("data/sleep_analysis.png", dpi=300, bbox_inches="tight")
-    plt.show()
+    plt.savefig(DATA_DIR / "sleep_analysis.png", dpi=300, bbox_inches="tight")
+    _show_if_interactive()
     print("✓ Sleep analysis saved as 'sleep_analysis.png'")
 
 
@@ -173,8 +183,8 @@ def plot_mood_energy(df):
     axes[1, 1].grid(True, alpha=0.3, axis="y")
 
     plt.tight_layout()
-    plt.savefig("data/mood_energy_analysis.png", dpi=300, bbox_inches="tight")
-    plt.show()
+    plt.savefig(DATA_DIR / "mood_energy_analysis.png", dpi=300, bbox_inches="tight")
+    _show_if_interactive()
     print("✓ Mood/energy analysis saved as 'mood_energy_analysis.png'")
 
 
@@ -205,17 +215,17 @@ def correlation_analysis(df):
     )
     plt.title("Correlation Between Habits", fontsize=16, fontweight="bold", pad=20)
     plt.tight_layout()
-    plt.savefig("data/correlation_matrix.png", dpi=300, bbox_inches="tight")
-    plt.show()
+    plt.savefig(DATA_DIR / "correlation_matrix.png", dpi=300, bbox_inches="tight")
+    _show_if_interactive()
     print("✓ Correlation matrix saved as 'correlation_matrix.png'")
 
-    # Print top correlations
+    # Print top unique correlations
     print("\n=== TOP CORRELATIONS ===\n")
-    corr_pairs = corr_matrix.unstack()
-    corr_pairs = corr_pairs[corr_pairs < 1]  # Remove self-correlations
+    upper_mask = np.triu(np.ones(corr_matrix.shape), k=1).astype(bool)
+    corr_pairs = corr_matrix.where(upper_mask).stack()
     top_corr = corr_pairs.abs().sort_values(ascending=False)[:5]
 
-    for (var1, var2), value in top_corr.items():
+    for (var1, var2), _value in top_corr.items():
         actual_value = corr_matrix.loc[var1, var2]
         print(f"{var1} ↔ {var2}: {actual_value:.3f}")
 

@@ -9,8 +9,7 @@ export const WeekdayChart = ({ data }) => {
             variants={fadeUp}
             custom={0.1}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-60px' }}
+            animate="visible"
         >
             <h3>Weekday comparison</h3>
             <ResponsiveContainer width="100%" height={300}>

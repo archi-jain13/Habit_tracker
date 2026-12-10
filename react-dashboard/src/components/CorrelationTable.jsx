@@ -4,22 +4,25 @@ import { fadeUp } from '../utils/motionVariants'
 export const CorrelationTable = ({ correlations }) => {
     const getInterpretation = (value) => {
         const num = parseFloat(value)
-        if (num > 0.5) return 'Strong positive'
-        if (num > 0.3) return 'Moderate positive'
-        if (num > -0.3 && num < 0.3) return 'Weak / none'
-        if (num < -0.3) return 'Negative'
-        return 'No relationship'
+        if (Number.isNaN(num)) return 'No relationship'
+        if (num >= 0.5) return 'Strong positive'
+        if (num >= 0.3) return 'Moderate positive'
+        if (num <= -0.5) return 'Strong negative'
+        if (num <= -0.3) return 'Moderate negative'
+        return 'Weak / none'
     }
 
-    const barWidth = (value) => `${Math.abs(parseFloat(value)) * 100}%`
+    const barWidth = (value) => {
+        const num = Math.abs(parseFloat(value))
+        return `${Number.isNaN(num) ? 0 : Math.min(num, 1) * 100}%`
+    }
 
     return (
         <motion.div
             className="analysis-panel"
             variants={fadeUp}
             initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: '-60px' }}
+            animate="visible"
         >
             <h3>Correlations</h3>
             <div className="overflow-x-auto">
@@ -36,8 +39,7 @@ export const CorrelationTable = ({ correlations }) => {
                             <motion.tr
                                 key={item.label}
                                 initial={{ opacity: 0, x: -12 }}
-                                whileInView={{ opacity: 1, x: 0 }}
-                                viewport={{ once: true }}
+                                animate={{ opacity: 1, x: 0 }}
                                 transition={{ delay: idx * 0.08, duration: 0.4 }}
                             >
                                 <td>{item.label}</td>
@@ -48,8 +50,7 @@ export const CorrelationTable = ({ correlations }) => {
                                             <motion.div
                                                 className="corr-bar-fill"
                                                 initial={{ width: 0 }}
-                                                whileInView={{ width: barWidth(item.value) }}
-                                                viewport={{ once: true }}
+                                                animate={{ width: barWidth(item.value) }}
                                                 transition={{ duration: 0.8, delay: idx * 0.1, ease: [0.16, 0.9, 0.3, 1] }}
                                             />
                                         </div>
