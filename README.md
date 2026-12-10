@@ -274,12 +274,12 @@ Replace `YOUR_USERNAME` and `YOUR_REPO` with your actual GitHub account and repo
 
 ## Deployment (Vercel)
 
-This repository includes a root [`vercel.json`](vercel.json) configured for deploying the React dashboard:
+This repository includes a [`vercel.json`](vercel.json) configured for deploying the React dashboard when **Root Directory** is set to `react-dashboard` in Vercel:
 
-- **Root Directory:** `.` (repository root)
-- **Install Command:** `cd react-dashboard && npm install`
-- **Build Command:** `cd react-dashboard && npm run build`
-- **Output Directory:** `react-dashboard/dist`
+- **Root Directory:** `react-dashboard`
+- **Install Command:** `npm install`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
 
 In static deployments without the Vite dev/preview server, existing rows load from `/data/habit_data.csv` and new entries entered in the UI are saved in browser `localStorage`.
 
